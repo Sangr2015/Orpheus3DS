@@ -1,6 +1,6 @@
 """gurumin_fmt.py - Gurumin 3D file formats (.itp textures, .it3 models).
 
-Self-contained format layer for the Gurumin 3D Tool. Adapted from the
+Self-contained format layer for Orpheus3DS. Adapted from the
 proven scripts in the parent work dir (texi_render.py, texi_encode.py,
 it3_repack.py, vpa5_tool.py, skin_test.py) — the format logic is unchanged,
 only reorganised so the GUI can import it without pulling in Pillow.
@@ -191,7 +191,7 @@ def image_to_palette_indices(rgba_img):
 
     If the image already uses <= 256 distinct colours, the exact colours
     are kept (no quantisation) — this preserves flat-colour art such as
-    Lily's drawn faces exactly. Only if there are more than 256 colours
+    hand-drawn faces exactly. Only if there are more than 256 colours
     is the image quantised (MEDIANCUT) down to fit. Fully transparent
     pixels (alpha == 0) all share palette entry 0 = (0,0,0,0);
     semi-transparent pixels keep their exact RGBA value (the palette
@@ -603,7 +603,7 @@ def it3_meshes(data, pose=None):
     meshes use the node world matrix. VPA4 packs are not skinned (no
     bone fields at the VPA5 offsets) and fall back to the node matrix.
 
-    `pose` (v1.7 pose preview) is {bone name: (rx, ry, rz)} in
+    `pose` (pose preview) is {bone name: (rx, ry, rz)} in
     degrees. Each listed bone's local matrix is composed with the
     rotation (new_local = R x local) BEFORE the world matrices are
     computed, so the rotation propagates down the bone's child chain
@@ -695,7 +695,7 @@ def it3_meshes(data, pose=None):
         # one skin shares one matrix, so the assembly is robust to
         # the mapping. Unskinned nodes (face, drill, spheres) and
         # VPA4 packs use the node world matrix.
-        # (v1.7: the bone byte used to be read as links[slot-1]
+        # (The bone byte used to be read as links[slot-1]
         # directly — wrong, but invisible in the bind pose because
         # every skin matrix is the shared S. A posed bone needs the
         # right bone, so the palette mapping is used now.)
@@ -849,7 +849,7 @@ def mesh_details(data):
                 umax = [-1e30, -1e30]
                 bone_verts = {}
                 palette = []
-                # Pack header bone list: 8 ints, (link+1)*3 (v3 fix).
+                # Pack header bone list: 8 ints, (link+1)*3.
                 # 0 = unused slot; 0xCD (-842150451) = unskinned pack.
                 for b in p['bones']:
                     if b > 0 and b % 3 == 0:

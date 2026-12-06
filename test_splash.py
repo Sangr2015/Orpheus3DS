@@ -1,5 +1,5 @@
-"""Test the v1.16 splash alpha threshold (pure function in
-gurumin_tool.py) and the threshold on Lily's real splash art.
+"""Test the splash alpha threshold (pure function in
+gurumin_tool.py) and the threshold on the real splash art.
 
 The art has a wide soft white halo (tens of thousands of pixels at
 alpha 1..127). With a -transparentcolor splash those pixels blend
@@ -42,11 +42,11 @@ check(px[2] == (255, 0, 161, 255),
 check(px[3] == (0, 0, 0, 255),
       'opaque pixel is untouched (got %s)' % (px[3],))
 
-# Lily's real splash art: after thresholding there are no
+# The real splash art: after thresholding there are no
 # semi-transparent pixels left to form a halo, and the opaque art
 # pixels are unchanged in count.
 art = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                              'ORPHEUS3DS.png')).convert('RGBA')
+                               'ORPHEUS3DS.png')).convert('RGBA')
 before = art.split()[3]
 n_opaque_before = sum(1 for v in before.getdata() if v == 255)
 n_semi_before = sum(1 for v in before.getdata() if 0 < v < 255)

@@ -1,49 +1,49 @@
-"""obj_io.py - OBJ export and import for the Gurumin 3D Tool.
+"""obj_io.py - OBJ export and import for Orpheus3DS.
 
 Export: write the loaded .it3's model to an .obj file (with an
 optional .mtl + the embedded textures as PNGs), so it opens in
 Blender with its textures.
 
-Import: replace the loaded .it3's geometry with an OBJ file. The
-pipeline follows the proven fursona build (build_fursona_geo_v8.py):
+Import: replace the loaded .it3's geometry with an OBJ file.
   * OBJ frame: the tool reads the numbers as .it3 world coordinates
     (Z up, the face points -Y, feet at z=0). A model exported by this
     tool, or by Blender with the default OBJ settings (Forward -Z,
     Up Y) from a Z-up scene, is already in this frame. An OBJ in the
-    "game frame" (Y up, +X forward, feet at y=0 — the frame the
-    fursona Blender files use) is auto-detected from its bounding box
+    "game frame" (Y up, +X forward, feet at y=0) is auto-detected
+    from its bounding box
     and rotated into .it3 frame. Either way the model is scaled to
     Parin's exact 137-unit height (only if its height is wrong) and
-    its position is kept as-is — v1.6 does NOT re-centre it on the
-    bbox centre, because the skeleton expects the model exactly
-    where it is (re-centring shifted Lily's model 25.5 units forward
-    off the bones).
+    its position is kept as-is — the importer does NOT re-centre it
+    on the bbox centre, because the skeleton expects the model
+    exactly where it is (re-centring shifted a model 25.5 units
+    forward off the bones).
   * Faces are assigned to target nodes by material name (char02b2 ->
     body, char02b1 -> hair, cf02_00 -> face, char02-d -> drill) with a
     group-name fallback. The face texture is split into eyes/mouth by
     UV (eyes are the top half of the texture, v >= 0.43 in OBJ space).
-  * Winding (v1.6): the exporter writes the DECODED triangle order
+  * Winding: the exporter writes the DECODED triangle order
     (a,c,b), so the importer stores (a,c,b) for 'it3'-frame OBJs to
     get the original winding back — storing (a,b,c) inverted every
     triangle (round-trip face dot -1.000, face invisible in-game).
     For 'game'-frame OBJs the OBJ order is stored directly, like the
-    proven v10 pipeline does (the frame transform is a reflection,
+    proven pipeline does (the frame transform is a reflection,
     which already flips the winding into the .it3 convention).
-  * Rigging (v1.6): a vertex that sits where an original vertex of
+  * Rigging: a vertex that sits where an original vertex of
     the same node sat keeps that vertex's bones and weights — the
     importer no longer re-rigs everything with nearest-2-bone (that
-    mis-assigned the arms, tail and paws in v11). Only genuinely
+    mis-assigned the arms, tail and paws). Only genuinely
     new/changed verts get nearest-2-bone (max 2 influences, weights
     by inverse distance). Head verts in the body mesh are forced to
-    Bip01 Head only (the v8 fix): a vertex within 2 units of an
+    Bip01 Head only: a vertex within 2 units of an
     original Head-skinned vertex is a head vertex. Faces are split
     into packs greedily so no pack uses more than 8 bones. Unskinned
     nodes (face, drill) keep Parin's layout: bone bytes (0,0,0,0),
     weight (127,0,0,0), palette 0xCD.
-  * Rigging (v1.7, the Axel fix): for a NEW shape, nearest-2-bone
-    alone is not enough — it gave Axel 0 Head verts (the hat is far
-    bigger than Parin's head, so the 2-unit rule caught nothing),
-    347 chest verts on arm bones, and toes/calves blended ~50/50
+  * Rigging (region-based): for a NEW shape, nearest-2-bone
+    alone is not enough — it gave a new character 0 Head verts
+    (a hat is far bigger than Parin's head, so the 2-unit rule
+    caught nothing), 347 chest verts on arm bones, and
+    toes/calves blended ~50/50
     across BOTH legs (the two nearest joints at the centreline are
     the L and R versions of the same bone, so the feet smeared when
     the legs moved in opposite phases). So new verts are rigged by
@@ -58,26 +58,27 @@ pipeline follows the proven fursona build (build_fursona_geo_v8.py):
   * The new geometry is encoded to VPA5 and repacked into the original
     .it3 as a structural template: nodes, materials, textures, BON3
     skeletons and chunk order are kept; only the replaced nodes' VPA
-    chunks change. No BON3 chunk is added or modified (the v6 crash
-    fix stands), and no new bone link is introduced — the importer
+    chunks change. No BON3 chunk is added or modified (adding BON3
+    skinning to face nodes crashes the game at load), and no new
+    bone link is introduced — the importer
     only uses links the original file already has.
 
 Limits (stated plainly): for parts of the model you did not change,
 the rigging is kept exactly as the original had it; only new or
-moved vertices get nearest-bone rigging, which is not the hand-tuned
-weights Lily's Blender rig has — it is good enough for a first pass,
+moved vertices get nearest-bone rigging, which is not a hand-tuned
+rig's weights — it is good enough for a first pass,
 but a model with fine joint detail may need its weights touched up
 in Blender. The importer only handles VPA5/VPA7 nodes
 (40-byte vertices); a VPA4 node is left untouched and reported.
 The importer accepts two frames: .it3 world (Z up, face -Y — this
 tool's own export) and game frame (Y up, +X front — a standard
-Blender OBJ export of a fursona model). A raw Blender "lying on its
+Blender OBJ export of a model). A raw Blender "lying on its
 back" export (the skin_export.py intermediate) is NOT a supported
 input frame. Scaling uses the body + hair bbox as the height
 reference, so the face (which floats in front of the head) and the
 drill do not inflate it — measured by material name, or by group /
 object name when the OBJ has no materials (Blender drops them on
-re-export). DAE is not supported in v1.2 — OBJ only
+re-export). DAE is not supported — OBJ only
 (Blender exports OBJ easily).
 """
 import math
@@ -265,7 +266,7 @@ def export_obj(data, obj_path, with_textures=False):
 def _node_worlds(data, pose=None):
     """Return ({name: local 16f}, {name: world 16f}, {name: parent}).
 
-    `pose` (v1.7 pose preview) is {bone name: (rx, ry, rz)} in degrees;
+    `pose` (pose preview) is {bone name: (rx, ry, rz)} in degrees;
     each listed bone's local matrix is composed with the rotation
     (new_local = R x local) before the world matrices are computed,
     so the rotation propagates down the bone's child chain.
@@ -337,7 +338,7 @@ def remove_nodes(data, node_names):
     the next node's INFO chunk. CHID chunks that list a removed node
     are rebuilt with that child dropped (the count field and the
     64-byte name slots are re-packed). Nodes not present are ignored.
-    This is the v9 drill fix, generalised: the built-in drill nodes
+    This is the drill fix, generalised: the built-in drill nodes
     (SCOP, char02-d, charbase0/1, drill_gear1/2, scop-pt) must be
     removed from the 24 player variants so Char_SetHandTool attaches
     the weapon drill at runtime (Find("scop") must return NULL).
@@ -379,11 +380,11 @@ def remove_nodes(data, node_names):
 # ------------------------------------------------------- drill handling
 # The built-in drill lives ONLY in char02b.it3 (NPC Parin). The other
 # 24 player variants must have NO drill node at all, or
-# Char_SetHandTool finds "scop" and never attaches the weapon drill
-# (the v9 bug). The batch "one file to many" flow used to be a plain
+# Char_SetHandTool finds "scop" and never attaches the weapon drill.
+# The batch "one file to many" flow used to be a plain
 # copy, so one finished .it3 either lost the drill in char02b.it3 or
 # put it in all 25 files. The helpers below let the batch do the right
-# thing per target instead (v1.11).
+# thing per target instead.
 #
 # Parent map MEASURED from the original char02b.it3's CHID chunks
 # (2026-12-04): SCOP <- Bip01 R Hand, char02-d <- SCOP,
@@ -509,7 +510,7 @@ def merge_nodes(data, node_chunks, parent_map):
 
 
 def apply_drill_rule(src_data, target_original_data, keep_drill):
-    """Apply the v9 drill rule to one batch copy.
+    """Apply the drill rule to one batch copy.
 
     `src_data` is the finished model being installed; `target_original_data`
     is the target file's ORIGINAL bytes (before overwrite — the drill
@@ -555,7 +556,7 @@ def apply_drill_rule(src_data, target_original_data, keep_drill):
 
 
 def add_bon3_link(data, node_name, bone_name):
-    """Add `bone_name` to `node_name`'s BON3 link list (the v8 fix).
+    """Add `bone_name` to `node_name`'s BON3 link list.
 
     Returns (new_data, added): new_data is the .it3 bytes with the
     node's BON3 chunk rebuilt (bc +1, the bone appended as the last
@@ -593,7 +594,7 @@ def add_bon3_link(data, node_name, bone_name):
         raise ValueError('bone %r has no slot in %r boneNames'
                          % (bone_name, node_name))
     # Shared skin matrix S from the first link; verify it reproduces
-    # the other stored inverses (the v8 check).
+    # the other stored inverses.
     _local, worlds, _parent = _node_worlds(data)
     links = B['links']
     bi0 = B['boneNames'].index(links[0])
@@ -661,7 +662,7 @@ def _strip_obj_suffix(name):
 
 def _original_bone_map(data, node_name):
     """The original rigging of one skinned node, keyed by world
-    position — for import_obj (v1.6 (d)).
+    position — for import_obj.
 
     Returns (map, head_positions, collisions) where map is
     {(rounded x, y, z): ([(bone name, weight fraction), ...],
@@ -815,7 +816,7 @@ def _bone_side(name):
     so 'Bip01 L ...' and 'Bone-l-...' are left, 'Bip01 R ...' and
     'Bone-r-...' are right, and Pelvis/Spine/Neck/Head/bone-head-root
     are centre bones. Used to stop nearest-2-bone blending a vertex
-    across both legs/arms (the Axel walk bug: toes 59% L Toe + 41%
+    across both legs/arms (the cross-side blend bug: toes 59% L Toe + 41%
     R Toe, calves 52% L + 48% R — the two nearest joints at the
     centreline are the left and right versions of the same bone, and
     the vertex gets pulled both ways when the legs move in opposite
@@ -829,7 +830,7 @@ def _bone_side(name):
 
 # Helper bones that must never skin a NEW vertex. Bone_chack is the
 # drill-mount helper (its joint sits behind the neck at (0,-13.8,70.8),
-# so nearest-joint gave it Axel's whole hat-back — 160 body verts);
+# so nearest-joint gave it a tall hat's whole back — 160 body verts);
 # Bone_chack_top and the Dummy* bones are never skinned in the
 # original either. The preserve rule still keeps an ORIGINAL vertex's
 # Bone_chack assignment where it matches (Parin's own drill mount),
@@ -876,7 +877,7 @@ def _arm_dist(p, joints, side):
 
 
 def _region_bones(node_name, body_node, hair_node, p, joints, links):
-    """Region-based rigging for a NEW vertex (v1.7, the Axel fix).
+    """Region-based rigging for a NEW vertex.
 
     Returns (forced_bone, allowed_set) where forced_bone is a single
     bone name to assign at 100%, allowed_set is the set of bone names
@@ -885,11 +886,11 @@ def _region_bones(node_name, body_node, hair_node, p, joints, links):
     node's BON3 links) are ever returned.
 
     The regions follow the ORIGINAL Parin's rigging, measured by
-    Z band (see roundtrip/v17/reference_parin.py): the head ball is
+    Z band: the head ball is
     Head, the chest is Spine, the legs are Thigh/Calf/Foot/Toe by
     height, and the hair bulk is bone-head-root with only the strands
     on the osage chains. Nearest-2-bone alone cannot see any of that
-    — it gave Axel 0 Head verts, 347 chest verts on arm bones, and
+    — it gave a new character 0 Head verts, 347 chest verts on arm bones, and
     toes blended 59% L + 41% R.
     """
     x, y, z = p
@@ -906,9 +907,9 @@ def _region_bones(node_name, body_node, hair_node, p, joints, links):
         neck = joints.get('Bip01 Neck')
         head = joints.get('Bip01 Head')
         # Head region: above the neck joint and within 30 units of the
-        # head axis. Axel's hat reaches 30 (Parin's head is ~10); a
+        # head axis. A tall hat reaches 30 (Parin's head is ~10); a
         # raised arm is farther out, so it is not caught. This is the
-        # v1.7 region head rule (the v1.6 proximity rule — within 2.0
+        # region head rule (the proximity rule — within 2.0
         # of an original Head vert — is kept as well, and runs first).
         if head is not None and neck is not None and z >= neck[2]:
             if math.dist((x, y), (head[0], head[1])) <= 30.0:
@@ -1003,7 +1004,7 @@ def import_obj(data, obj_path):
     zs = [v[2] for v in obj['verts']]
     rx, ry, rz = max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)
     if ry >= rx and ry >= rz:
-        frame = 'game'  # Y up, +X front, feet at y=0 (fursona .blend)
+        frame = 'game'  # Y up, +X front, feet at y=0
         report['frame'] = 'game (Y up, +X front)'
 
         def to_it3(p):
@@ -1020,7 +1021,7 @@ def import_obj(data, obj_path):
 
         def to_it3_n(n):
             return (n[0], n[1], n[2])
-    # (No winding normalisation is done here: the proven v10 pipeline
+    # (No winding normalisation is done here: the proven pipeline
     # flips a face when its geometric normal disagrees with its
     # vertex normals, but this tool's own export writes SMOOTH normals
     # — one averaged normal per deduped vertex, across creases — so
@@ -1030,12 +1031,12 @@ def import_obj(data, obj_path):
     # agrees with their vn. The winding swap in (a) below is the fix;
     # normalising would only add wrong flips.)
     report['winding_fixed'] = 0
-    # --- scale to 137 tall, feet at z=0, NO re-centring (v1.6) ------
-    # v1.6 (b): an OBJ already in .it3 world coordinates (this tool's
+    # --- scale to 137 tall, feet at z=0, NO re-centring ------
+    # An OBJ already in .it3 world coordinates (this tool's
     # own export, or a Blender export at 137 units) is NOT re-centred
     # — the skeleton expects the model exactly where it is, and
     # re-centring on the bbox centre shifted it off the bones (+25.5
-    # units forward for Lily's OBJ, which had no materials and fell
+    # units forward for an OBJ with no materials, which fell
     # back to the whole-model bbox; even with the right materials the
     # old centre-to-(0,0) still shifted it ~6.8 in Y). Only the
     # height is corrected, by scaling about the origin (the feet are
@@ -1045,7 +1046,7 @@ def import_obj(data, obj_path):
     # (max z - min z over all vertices), compared with 137. The old
     # body+hair reference is NOT used for the scale: measured, Parin's
     # body+hair is only 134.25 tall (its hair top sits below the
-    # hitbox top) while the fursona's is 137.00, so targeting 137
+    # hitbox top) while a full model's is 137.00, so targeting 137
     # with the body+hair reference over-scaled a Parin round-trip by
     # 2% — the whole-model height is 137.20 for both, so it is the
     # stable measure. (Along the up axis the face and the drill sit
@@ -1064,7 +1065,7 @@ def import_obj(data, obj_path):
                   for v in wverts]
     report['scale'] = round(scale, 4)
     report['height_before'] = round(height, 2)
-    # Body+hair reference (v1.6 (c)): by material, else by group /
+    # Body+hair reference: by material, else by group /
     # object name, else the whole model. It is reported (and used for
     # a proportions warning below) — the scale itself uses the whole
     # model height, for the reason above. Groups survive a Blender
@@ -1100,7 +1101,7 @@ def import_obj(data, obj_path):
             'the skeleton expects them at z=0, so check the export'
             % minz)
     # --- normals: smooth per-vertex from faces; OBJ vn wins per corner ---
-    # v1.6: the smooth normal is computed from the DECODED triangle
+    # The smooth normal is computed from the DECODED triangle
     # order (the order it3_meshes reports, whose geometric normal
     # matches the stored vertex normals). For the 'it3' frame the
     # decoded order is the OBJ order; for the 'game' frame it is the
@@ -1197,7 +1198,7 @@ def import_obj(data, obj_path):
     # --- build replacement VPA chunks --------------------------------
     # The body node (for the head-force below): the node whose
     # material is the body material char02b2. The hair node is the one
-    # whose material is char02b1 (v1.7 region rules need both).
+    # whose material is char02b1 (the region rules need both).
     body_node = None
     hair_node = None
     for n in info['nodes']:
@@ -1209,11 +1210,11 @@ def import_obj(data, obj_path):
         body_node = 'char02b.lwo'
     if hair_node is None:
         hair_node = 'char02bh.lwo'
-    # v1.7: make Bip01 Head available for the head rule. The original
-    # template's body BON3 never lists Bip01 Head (the v8 fix had to
-    # append it by hand), so the head-force and region rules silently
+    # Make Bip01 Head available for the head rule. The original
+    # template's body BON3 never lists Bip01 Head, so the head-force
+    # and region rules silently
     # fall through to Neck. Add it — with the correct inverse matrix,
-    # the v8 way — when the body node is being replaced, and recompute
+    # the usual way — when the body node is being replaced, and recompute
     # the BON3 map so the per-node loop sees the new link.
     if body_node in per_node and body_node in bon3:
         if 'Bip01 Head' not in bon3[body_node]['links']:
@@ -1282,10 +1283,10 @@ def import_obj(data, obj_path):
         else:
             Minv = fmt.mat_inv4(worlds[node_name])
             joints = None
-        # v1.6 (d): preserve the original rigging. When an imported
+        # Preserve the original rigging. When an imported
         # vertex sits where an original vertex of the same node sat,
         # keep that vertex's bones and weights instead of re-rigging
-        # it by distance — re-rigging everything (v11) mis-assigned
+        # it by distance — re-rigging everything mis-assigned
         # the arms, tail and paws. Only genuinely new/changed verts
         # get nearest-2-bone.
         preserve = {}
@@ -1302,7 +1303,7 @@ def import_obj(data, obj_path):
         head_forced_count = [0]
         region_count = [0]
         # Per-vertex bones (preserved rigging, then the head-force,
-        # then the v1.7 region rules, then nearest 2 joints by
+        # then the region rules, then nearest 2 joints by
         # inverse-distance weights — side-filtered, so the two
         # influences never come from opposite sides).
         vert_bones = {}  # vi -> [(link, weight), ...]
@@ -1324,19 +1325,19 @@ def import_obj(data, obj_path):
                 ((math.dist(p, jp), ln) for ln, jp in joints.items()
                  if ln not in _HELPER_BONES),
                 key=lambda t: t[0])
-            # Head-force (v1.6 (d), the v8 fix): a vertex in the body
+            # Head-force: a vertex in the body
             # mesh that sits in the head ball — within 2 units of an
             # original Head-skinned vertex — belongs to the head, and
             # the head must follow Bip01 Head only. Nearest-2-bone
             # used to split the head verts across Head, Clavicle,
             # UpperArm and Neck, which made the head wobble instead
             # of turning. (The "nearest joint is Head" rule does NOT
-            # work: only 8 of v10's 401 Head-skinned verts have Head
+            # work: only 8 of the template's 401 Head-skinned verts have Head
             # as their nearest joint, because the Neck joint sits 8
             # units below it; and a plain distance-to-Head ball
             # catches 264 non-head verts — shoulders, arms, chest.
             # The 2-unit rule measured 0 false positives and 0 false
-            # negatives on v10.)
+            # negatives on the template.)
             if (node_name == body_node and 'Bip01 Head' in B['links']
                     and head_positions
                     and min(math.dist(p, hp) for hp in head_positions)
@@ -1345,7 +1346,7 @@ def import_obj(data, obj_path):
                 head_forced_count[0] += 1
                 vert_bones[vi] = res
                 return res
-            # Region rules (v1.7, the Axel fix): the body and hair
+            # Region rules: the body and hair
             # regions from Parin's own rigging. A forced bone wins
             # outright; an allowed set restricts nearest-2 to it.
             forced, allowed = _region_bones(
@@ -1366,7 +1367,7 @@ def import_obj(data, obj_path):
             else:
                 # Secondary: the nearest bone on the SAME side as the
                 # primary (or a centre bone) — never the mirror bone.
-                # (The Axel walk bug: at the centreline the two
+                # (The cross-side blend bug: at the centreline the two
                 # nearest joints are the L and R versions of the same
                 # bone, so toes/calves came out ~50/50 L+R and smeared
                 # when the legs moved in opposite phases.)
@@ -1494,7 +1495,7 @@ def import_obj(data, obj_path):
                     stored.append(triple_to_idx[key])
                 a, b, c = stored
                 if frame == 'it3':
-                    # v1.6 (a): the exporter writes the DECODED order
+                    # The exporter writes the DECODED order
                     # (a,c,b), so the importer must store (a,c,b) to
                     # get the original winding back. Storing (a,b,c)
                     # inverted every triangle (round-trip face dot
@@ -1504,7 +1505,7 @@ def import_obj(data, obj_path):
                     # 'game' frame: the OBJ order is the raw Blender
                     # order, and the frame transform (a reflection)
                     # already flips it into the .it3 convention — the
-                    # proven v10 pipeline stores it directly.
+                    # the proven pipeline stores it directly.
                     indices.extend((a, b, c))
             if len(fields) >= 65536:
                 raise ValueError('%s pack %d has %d vertices (u16 index '

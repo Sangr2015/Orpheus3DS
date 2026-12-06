@@ -1,4 +1,4 @@
-"""faces.py - face-expression map for the Gurumin 3D Tool.
+"""faces.py - face-expression map for Orpheus3DS.
 
 Mined from Gurumin 3D's own dialogue scripts (see
 parin-face-expression-map.md in the project notes). Parin's face

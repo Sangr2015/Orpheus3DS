@@ -25,8 +25,8 @@ What it does:
     mesh — which vertices it moves and how strongly. Export the model
     as an OBJ (with or without its textures), or replace the geometry
     with an OBJ file. "Mirror mesh..." flips one mesh left-right in
-    place (positions, winding and left/right bones, the way the v12
-    hair fix did it).
+    place (positions, winding and left/right bones, the way the hair
+    mirror fix does it).
   * Faces tab: all 50 of Parin's face textures in a grid with their
     expression names — click one to preview it large and replace it.
   * BGM tab: the game's 43 music tracks (.aac) — listen to them,
@@ -327,8 +327,7 @@ TUTORIAL = {
         '- "My model looks fine in the tool but is invisible / wobbly '
         'in-game" -> "Imported model invisible or wobbly". The '
         'importer used to write triangles backwards, move the model '
-        'off the skeleton and re-rig everything from scratch. Fixed '
-        'in v1.6.\n'
+        'off the skeleton and re-rig everything from scratch.\n'
         '- "A beam goes off to the side when I attack" -> "Drill beam '
         'goes to the side". That\'s vanilla — a room laser, not your '
         'model.\n'
@@ -359,8 +358,8 @@ HELP_TOPICS = [
                'scop-pt) from the 24 variant files (char02b0–char02bj, '
                'char02s, char02bn, char02ce, char02cp) and rebuild '
                'Bip01 R Hand\'s child list so it only lists Bip01 R '
-               'Finger0. Keep char02b.it3 untouched. (This was the v9 '
-               'model fix — confirmed working on the 3DS.) The batch '
+               'Finger0. Keep char02b.it3 untouched. (Confirmed working '
+               'on the 3DS.) The batch '
                'replace does this for you now: "Batch replace models..." '
                '-> "One file to many targets" -> tick "Drill only in '
                'char02b.it3 (NPC Parin)".',
@@ -375,7 +374,7 @@ HELP_TOPICS = [
                  '0-based palettes, so every skinned vertex read the '
                  'wrong bone — the head\'s Neck influences were read as '
                  '"R Calf", for example.',
-        'fix': 'Write palettes as (link+1)x3. (Fixed in the v3 model.)',
+        'fix': 'Write palettes as (link+1)x3.',
     },
     {
         'title': 'Head doesn\'t turn / face doesn\'t follow the head',
@@ -387,7 +386,7 @@ HELP_TOPICS = [
                  'so the head never got the rotation.',
         'fix': 'Re-skin the head vertices from Neck to Bip01 Head, add '
                'Head to the body BON3 bone list, and write the correct '
-               'inverse matrix for Head. (Fixed in the v8 model.)',
+               'inverse matrix for Head.',
     },
     {
         'title': 'Face flickers / neutral face snaps back to Parin',
@@ -411,9 +410,7 @@ HELP_TOPICS = [
                  'mesh nodes Parin left unskinned, and the game\'s '
                  'loader can\'t handle skin data there.',
         'fix': 'Do NOT add BON3 skinning to any node Parin left '
-               'unskinned. Keep the face packs unskinned. (The v6 '
-               'model crashed this way; v7 reverted the skinning and '
-               'loads fine.)',
+               'unskinned. Keep the face packs unskinned.',
     },
     {
         'title': 'Double eyes / dark patch on the head',
@@ -425,7 +422,7 @@ HELP_TOPICS = [
                  'actually sampled dark fur.',
         'fix': 'Remap the head UVs to the correct texels — solid white '
                'for the face cone, hot pink for the sides, top and '
-               'back. (Fixed in the v4 model.)',
+               'back.',
     },
     {
         'title': 'Face attached to the hair / eyes look weird',
@@ -436,8 +433,8 @@ HELP_TOPICS = [
                  'were in front of the eye centre, including one right '
                  'in front of the pupils.',
         'fix': 'Move the face meshes forward (or scale the face down) '
-               'so the eyes clear the hair. (Fixed in v5 by moving the '
-               'face forward, and in v6 by scaling the face to 0.88.)',
+               'so the eyes clear the hair. (Scaling the face to 0.88 '
+               'works.)',
     },
     {
         'title': 'LayeredFS model swap shows no change',
@@ -482,7 +479,7 @@ HELP_TOPICS = [
                    'tool\'s 3D preview, but in the game it is '
                    'invisible, or it wobbles and bends in the wrong '
                    'places when the character moves.',
-        'cause': 'Three bugs in the OBJ importer (all fixed in v1.6). '
+        'cause': 'Three bugs in the OBJ importer. '
                  '(1) Winding: the importer stored the OBJ triangle '
                  'order directly, but .it3 files store them swapped, '
                  'so every imported triangle faced backwards — a '
@@ -495,7 +492,7 @@ HELP_TOPICS = [
                  'were split across Head, Clavicle, UpperArm and Neck '
                  'instead of staying on Bip01 Head — that is what made '
                  'the head wobble.',
-        'fix': 'Use v1.6 or later. The importer now swaps the 2nd/3rd '
+        'fix': 'The importer now swaps the 2nd/3rd '
                'vertex index for \'it3\'-frame OBJs (round-trip face '
                'dot is +1.000), never re-centres an OBJ that is '
                'already at 137 units (only scales when the height is '
@@ -503,9 +500,9 @@ HELP_TOPICS = [
                'body+hair reference when Blender drops the material '
                'names, keeps the original rigging for every vertex '
                'that matches the original\'s position, and forces head '
-               'vertices onto Bip01 Head only. If you built a model '
-               'with v1.5 or earlier, just re-import the same OBJ '
-               'with v1.6 — no need to rebuild it in Blender.',
+               'vertices onto Bip01 Head only. If an imported model '
+               'looks wrong, just re-import the same OBJ — no need '
+               'to rebuild it in Blender.',
     },
     {
         'title': 'A NEW character\'s rigging is wrong (hair wobbly, '
@@ -532,9 +529,9 @@ HELP_TOPICS = [
                  'and right versions of the same bone, so the toes '
                  'were blended 59% L + 41% R and smeared when the '
                  'legs moved in opposite phases.',
-        'fix': 'Use v1.7 or later. The importer now (a) adds Bip01 '
+        'fix': 'The importer now (a) adds Bip01 '
                'Head to the body BON3 links when it is missing (with '
-               'the correct inverse matrix, the v8 way), (b) rigs by '
+               'the correct inverse matrix), (b) rigs by '
                'REGION instead of nearest-joint — head/hat to Head '
                'only, hair bulk to bone-head-root with the strands on '
                'the osage chains, chest to the spine chain (the front '
@@ -542,12 +539,12 @@ HELP_TOPICS = [
                'segments), legs and arms to the correct side\'s chain '
                '— and (c) never blends a vertex across the left and '
                'right versions of a bone. If a model you already '
-               'imported is wrong, re-import the same OBJ with v1.7, '
+               'imported is wrong, re-import the same OBJ, '
                'or fix the worst parts by hand: pick the bone in the '
                'bone list, check it with the Pose preview (Walk '
                'preset), then press "Reassign bones..." and move the '
                'mesh — or just the highlighted verts — to the right '
-               'bone. (v1.12 adds a third way, "Re-rig from '
+               'bone. (A third way is "Re-rig from '
                'template...": pick the original Parin char02b.it3 '
                'as the template and every vertex copies the bones '
                'of the nearest Parin vertex — a foot copies a foot, '
@@ -568,7 +565,7 @@ def pick_nearest(points, x, y, radius=6.0):
     """Index of the point nearest (x, y) within `radius` px, or None.
 
     `points` is a list of (screen_x, screen_y) tuples. The vert
-    picker (v1.9) uses this for click-to-toggle: the nearest
+    picker uses this for click-to-toggle: the nearest
     projected vertex dot under the cursor. Pure function — no
     tkinter needed, so it is unit-tested in test_vert_picker.py.
     """
@@ -641,7 +638,7 @@ class Tool(tk.Tk):
         self.geometry('1100x800')
         self.minsize(860, 540)
 
-        # App icon (v1.15): Lily's guinea-pig icon, bundled as data.
+        # App icon: the guinea-pig icon, bundled as data.
         # Silently skipped when the image is missing.
         icon_path = _bundled_file('OrpheusIcon.png')
         if icon_path:
@@ -670,7 +667,7 @@ class Tool(tk.Tk):
         self.current_it3_info = None
         self.face_folder = ''      # folder the face grid was built from
         self.face_images = {}      # number -> (PhotoImage, path), active tab
-        self.face_prefix = 'cf02'  # active Faces sub-tab (v1.16)
+        self.face_prefix = 'cf02'  # active Faces sub-tab
         self.face_prefixes = ['cf02']  # prefixes with files in the folder
         self._face_grouped = {}    # prefix -> [face numbers in folder]
         self._face_grids = {}      # prefix -> grid dict
@@ -811,10 +808,10 @@ class Tool(tk.Tk):
         tab = ttk.Frame(self.notebook)
         self.notebook.add(tab, text='Model')
         self.model_tab = tab
-        # --- toolbar (v1.11): Details toggle + Fullscreen ---
+        # --- toolbar: Details toggle + Fullscreen ---
         # Details hides the file/chunks/nodes info and the bone
         # details behind a toggle (off by default, so the viewer gets
-        # the room). Fullscreen (v1.12) hides the toolbar, the
+        # the room). Fullscreen hides the toolbar, the
         # Details pane, the pose preview, the bone tools row, both
         # viewer control rows and the bone list dock, so the canvas
         # fills the tab (F toggles, Esc exits). The header label
@@ -865,7 +862,7 @@ class Tool(tk.Tk):
         # The side panel's content (embedded textures + inspector) is
         # taller than the top pane, so it lives in a scrollable canvas
         # — otherwise it would starve the 3D preview pane below and
-        # clip the viewer controls (seen in v1.2 testing).
+        # clip the viewer controls.
         side_canvas = tk.Canvas(side, highlightthickness=0, width=300)
         side_scroll = ttk.Scrollbar(side, orient=tk.VERTICAL,
                                     command=side_canvas.yview)
@@ -896,7 +893,7 @@ class Tool(tk.Tk):
             side, text='Replace embedded texture...',
             command=self.replace_embedded, state=tk.DISABLED)
         self.btn_emb_replace.pack(fill=tk.X, pady=2)
-        # --- mesh inspector (v1.2): per-mesh detail, read-only ---
+        # --- mesh inspector: per-mesh detail, read-only ---
         ttk.Separator(side, orient=tk.HORIZONTAL).pack(
             fill=tk.X, pady=(10, 4))
         ttk.Label(side, text='Mesh inspector:').pack(anchor=tk.W)
@@ -910,8 +907,8 @@ class Tool(tk.Tk):
         self.mesh_detail.insert(tk.END, 'No model loaded.')
         self.mesh_detail.config(state=tk.DISABLED)
         self.current_it3_details = []
-        # --- bone detail (v1.6): the selected bone's numbers ---
-        # The bone LIST lives in the viewer area now (v1.11); only the
+        # --- bone detail: the selected bone's numbers ---
+        # The bone LIST lives in the viewer area now; only the
         # read-only detail text stays here, behind the Details toggle.
         ttk.Separator(side, orient=tk.HORIZONTAL).pack(
             fill=tk.X, pady=(10, 4))
@@ -924,21 +921,21 @@ class Tool(tk.Tk):
         self.bone_detail.config(state=tk.DISABLED)
         self.current_it3_bones = []      # rigging.skeleton()['bones']
         self.current_it3_bone_usage = {} # rigging.bone_usage()
-        # v1.10: the bone highlight is two sets from
+        # The bone highlight is two sets from
         # rigging.bone_vert_refs() — bone_verts holds the PRIMARY
         # verts (orange dots), bone_verts2 the SECONDARY verts
         # (pale gold dots). The old bone_world_verts() helper listed
         # primary only.
         self.current_it3_bone_verts = {}
         self.current_it3_bone_verts2 = {}
-        # v1.9 vert picker: per-bone (mesh, index, world pos, weight,
+        # Vert picker: per-bone (mesh, index, world pos, weight,
         # is_primary) refs (rigging.bone_vert_refs) and the
         # (mesh, index) -> world pos lookup the selection dots draw
         # from.
         self.current_it3_bone_refs = {}
         self.current_it3_vert_pos = {}
         self.selected_bone = None
-        # --- bottom: 3D preview + bone list + pose (v1.11) ---
+        # --- bottom: 3D preview + bone list + pose ---
         # The viewer area is the working area now: the bone LIST is
         # docked at its left (select a bone, see its verts, fix them
         # without leaving the preview), the canvas fills the rest,
@@ -957,19 +954,19 @@ class Tool(tk.Tk):
         self.view_help_label.pack(anchor=tk.W)
         controls = ttk.Frame(vframe)
         controls2 = ttk.Frame(vframe)
-        # v1.12: fullscreen hides these rows (and the pose frame and
+        # Fullscreen hides these rows (and the pose frame and
         # the bone dock below), so they are kept as attributes.
         self.view_controls = controls
         self.view_controls2 = controls2
         # Pack the controls at the bottom FIRST so they always get
         # their height; the canvas then fills the remaining space.
         # (Packing the expanding canvas first starved the controls to
-        # 1px in v1.2 testing.) Two rows since v1.11: one row no longer
+        # 1px in testing.) Two rows: one row no longer
         # fits the window — the Batch button was pushed off-screen
         # (caught by the .exe smoke test).
         controls2.pack(side=tk.BOTTOM, fill=tk.X, pady=(4, 0))
         controls.pack(side=tk.BOTTOM, fill=tk.X, pady=(4, 0))
-        # --- bone tools row (v1.12): the bone-fixing buttons live
+        # --- bone tools row: the bone-fixing buttons live
         # here, always visible under the canvas — they are NOT pose
         # controls, so they do not hide when the pose preview is
         # collapsed. (They used to live inside the pose frame, which
@@ -981,7 +978,7 @@ class Tool(tk.Tk):
             bone_tools, text='Reassign bones...',
             command=self.reassign_bones_dialog)
         self.btn_reassign.pack(side=tk.LEFT)
-        # v1.9: per-vertex bone editing ("vert picker") — reassign
+        # Per-vertex bone editing ("vert picker") — reassign
         # or remove one bone for just the verts picked in the 3D
         # preview (the chest-on-an-arm-bone case the per-bone
         # reassign cannot split).
@@ -989,15 +986,15 @@ class Tool(tk.Tk):
             bone_tools, text='Reassign selected verts...',
             command=self.reassign_selected_dialog)
         self.btn_reassign_sel.pack(side=tk.LEFT, padx=(4, 0))
-        # v1.12: re-rig from a template character (Parin char02b)
+        # Re-rig from a template character (Parin char02b)
         # by position similarity — the fix for an imported model
         # whose hands/feet/head the importer rigged wrong.
         self.btn_rerig = ttk.Button(
             bone_tools, text='Re-rig from template...',
             command=self.rerig_from_template_dialog)
         self.btn_rerig.pack(side=tk.LEFT, padx=(4, 0))
-        # --- pose preview (v1.7) under the viewer (v1.11),
-        # collapsible (v1.12) ---
+        # --- pose preview under the viewer,
+        # collapsible ---
         # Moved here from the side panel: it works on the bone
         # selected in the list docked beside the canvas, so the
         # select -> pose -> reassign flow is one motion. Collapsed
@@ -1065,7 +1062,7 @@ class Tool(tk.Tk):
         # --- bone list dock + 3D canvas ---
         mid = ttk.Frame(vframe)
         mid.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
-        # v1.12: fullscreen exit re-packs the viewer rows, and the
+        # Fullscreen exit re-packs the viewer rows, and the
         # pack ORDER matters — the expanding canvas frame must be
         # packed LAST (after the bottom rows), or the packer gives
         # it its full requested height and the rows overflow the
@@ -1074,7 +1071,7 @@ class Tool(tk.Tk):
         self.view_mid = mid
         dock = ttk.Frame(mid)
         dock.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 6))
-        # v1.12: fullscreen hides the bone list panel, so it is
+        # Fullscreen hides the bone list panel, so it is
         # kept as an attribute (restored to the left of the canvas
         # on exit).
         self.bone_dock = dock
@@ -1108,7 +1105,7 @@ class Tool(tk.Tk):
         ttk.Radiobutton(controls, text='Wireframe',
                         variable=self.view_mode_var, value='wire',
                         command=self._view_draw).pack(side=tk.LEFT)
-        # v1.6: draw the skeleton (joint dots + parent/child lines)
+        # Draw the skeleton (joint dots + parent/child lines)
         # over the preview.
         self.show_bones_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(controls, text='Show bones',
@@ -1117,7 +1114,7 @@ class Tool(tk.Tk):
                                                       padx=(8, 0))
         ttk.Button(controls, text='Reset view',
                    command=self._view_reset).pack(side=tk.LEFT, padx=(8, 0))
-        # v1.9: the vert picker — pick individual vertices in the
+        # The vert picker — pick individual vertices in the
         # preview and reassign/remove just those. Off by default;
         # when on, left-click toggles one vertex dot and left-drag
         # draws a box that adds every dot inside it. Middle/right
@@ -1132,7 +1129,7 @@ class Tool(tk.Tk):
             controls, text='Clear selection',
             command=self._pick_clear)
         self.btn_pick_clear.pack(side=tk.LEFT, padx=(4, 0))
-        # v1.15: mirror every mesh left-right in one go. Lives on
+        # Mirror every mesh left-right in one go. Lives on
         # this row, not the file-buttons row below — that row was
         # already at the window width and the extra button pushed
         # the Batch button off-screen (test_gui caught it).
@@ -1148,7 +1145,7 @@ class Tool(tk.Tk):
             controls2, text='Replace model from OBJ...',
             command=self.replace_model_obj, state=tk.DISABLED)
         self.btn_replace_model.pack(side=tk.LEFT, padx=(4, 0))
-        # v1.6: mirror one mesh left-right in place.
+        # Mirror one mesh left-right in place.
         self.btn_mirror_mesh = ttk.Button(
             controls2, text='Mirror mesh...',
             command=self.mirror_mesh_dialog, state=tk.DISABLED)
@@ -1172,7 +1169,7 @@ class Tool(tk.Tk):
         self.view_pan_y = 0.0          # canvas centre (drag to move)
         self._view_drag_xy = None
         self._view_drag_mode = None    # 'rotate' or 'pan'
-        # v1.9 vert picker state. pick_selection maps mesh name ->
+        # Vert picker state. pick_selection maps mesh name ->
         # the set of mesh-local vert indices picked in the preview
         # (pack order, as rigging.vertex_bones iterates them).
         self.pick_selection = {}
@@ -1193,7 +1190,7 @@ class Tool(tk.Tk):
         self.view_canvas.bind('<Button-5>', self._view_zoom)  # Linux down
         self.view_canvas.bind('<Configure>', lambda _e: self._view_draw())
 
-    # ------------------------------------------------------- v1.11 layout
+    # ------------------------------------------------------- layout
 
     def _details_pane_shown(self):
         """True when the Details pane is currently a pane of the
@@ -1226,9 +1223,7 @@ class Tool(tk.Tk):
                 self.model_vpaned.forget(self.model_details_pane)
 
     def _toggle_fullscreen(self):
-        """Fullscreen 3D viewer (v1.12 — the v1.11 version only hid
-        the toolbar and the Details pane, which in practice was just
-        the thin toolbar, since Details is off by default).
+        """Fullscreen 3D viewer.
 
         Entering hides the toolbar, the Details pane, the pose
         preview frame, the bone tools row, both viewer control rows
@@ -1284,7 +1279,7 @@ class Tool(tk.Tk):
             # rows) — re-packing the rows without `before=` appends
             # them after it, and the packer then gives the canvas
             # its full requested height and the rows overflow the
-            # tab (v1.12 fix: the canvas came back 126 px too
+            # tab (the canvas came back 126 px too
             # tall). The bone dock goes back to the left of the
             # canvas.
             self.view_controls2.pack(side=tk.BOTTOM, fill=tk.X,
@@ -1306,7 +1301,7 @@ class Tool(tk.Tk):
         self._view_draw()
 
     def _toggle_pose(self):
-        """Expand/collapse the pose preview body (v1.12). Collapsed
+        """Expand/collapse the pose preview body. Collapsed
         by default so the viewer gets the room; the sliders, the
         presets and Reset pose live inside the body and are only
         there when expanded. The bone tools (Reassign / Re-rig)
@@ -1402,7 +1397,7 @@ class Tool(tk.Tk):
         """World -> canvas (screen) coordinates for the current view.
 
         The same math `_view_draw` uses for triangles and the bone
-        overlay, extracted so the vert picker (v1.9) can reuse it:
+        overlay, extracted so the vert picker can reuse it:
         a vertex's world position projects to the same screen dot
         the preview draws it at. Returns (screen_x, screen_y).
         """
@@ -1433,7 +1428,7 @@ class Tool(tk.Tk):
         self._view_draw()
 
     def _view_press(self, event):
-        # v1.9: in pick mode a left press starts a pick gesture
+        # In pick mode a left press starts a pick gesture
         # (click = toggle one vertex, drag = selection box), never
         # a rotation. Middle/right drag still pans (separate
         # bindings), and the pose is reset when pick mode is
@@ -1512,7 +1507,7 @@ class Tool(tk.Tk):
             self._pick_box(x0, y0, event.x, event.y)
         self._view_draw()
 
-    # --------------------------------------------------- vert picker (v1.9)
+    # --------------------------------------------------- vert picker
 
     def _pick_points(self):
         """Projected screen positions of the pickable vertices.
@@ -1520,7 +1515,7 @@ class Tool(tk.Tk):
         Returns a list of (mesh, index, screen_x, screen_y). When a
         bone is selected in the bone list, only that bone's vertices
         are pickable — the orange dots (primary) and the pale gold
-        dots (secondary, v1.10). Otherwise every skinned vertex is,
+        dots (secondary). Otherwise every skinned vertex is,
         listed once even though a dual-influence vertex appears
         under two bones. Bind pose only (pick mode resets the pose
         when it is switched on).
@@ -1728,7 +1723,7 @@ class Tool(tk.Tk):
             else:
                 c.create_polygon(x1, y1, x2, y2, x3, y3,
                                  fill=fill, outline=fill)
-        # Bones overlay (v1.6): the skeleton as joint dots + parent /
+        # Bones overlay: the skeleton as joint dots + parent /
         # child lines, and the selected bone's influenced vertices.
         if self.current_it3_bones or self.selected_bone:
             if self.show_bones_var.get() and self.current_it3_bones:
@@ -1749,7 +1744,7 @@ class Tool(tk.Tk):
                     c.create_oval(x - r, y - r, x + r, y + r,
                                   fill=col, outline='white')
             # The selected bone's influenced vertices, in two sets
-            # (v1.10): the verts it moves MOST are orange, the verts
+            # The verts it moves MOST are orange, the verts
             # it only partly moves (second influence) are pale gold.
             # The pale dots are the ones the old primary-only
             # highlight hid — e.g. the left-foot verts that carry
@@ -1768,7 +1763,7 @@ class Tool(tk.Tk):
                     x, y = self._view_project(px, py, pz)
                     c.create_oval(x - 1.5, y - 1.5, x + 1.5, y + 1.5,
                                   fill='#ff7f00', outline='')
-        # Vert picker selection (v1.9): the picked vertices, in
+        # Vert picker selection: the picked vertices, in
         # magenta, on top of the orange bone highlight. Bind pose
         # only, like the highlight.
         if self.pick_selection and not self.pose:
@@ -1784,14 +1779,14 @@ class Tool(tk.Tk):
     def _build_faces_tab(self):
         tab = ttk.Frame(self.notebook)
         self.notebook.add(tab, text='Faces')
-        # Hint line, updated per character (v1.16). Parin's text is
+        # Hint line, updated per character. Parin's text is
         # unchanged from before.
         self.face_hint_var = tk.StringVar(value='')
         hint = ttk.Label(tab, textvariable=self.face_hint_var,
                          wraplength=700, justify=tk.LEFT)
         hint.pack(anchor=tk.W, padx=6, pady=(6, 0))
-        # The grid area: one sub-tab per character with face files
-        # (v1.16). The notebook is only shown when more than one
+        # The grid area: one sub-tab per character with face files.
+        # The notebook is only shown when more than one
         # character is loaded; a single character shows its grid
         # directly, exactly as before.
         self._face_area = ttk.Frame(tab)
@@ -1901,7 +1896,7 @@ class Tool(tk.Tk):
         self.help_detail.config(state=tk.DISABLED)
 
     def _build_bgm_tab(self):
-        """BGM tab (v1.5): the game's 43 music tracks — listen, and
+        """BGM tab: the game's 43 music tracks — listen, and
         replace one with your own audio (converted to the game's
         format with ffmpeg). Text only — works without Pillow."""
         tab = ttk.Frame(self.notebook)
@@ -2765,7 +2760,7 @@ class Tool(tk.Tk):
             except Exception:
                 pass
         self._view_reset()
-        # Mesh inspector (v1.2): one row per (node, pack).
+        # Mesh inspector: one row per (node, pack).
         try:
             self.current_it3_details = fmt.mesh_details(data)
         except Exception:
@@ -2789,7 +2784,7 @@ class Tool(tk.Tk):
         self.btn_replace_model.config(state=tk.NORMAL)
         self.btn_mirror_mesh.config(state=tk.NORMAL)
         self.btn_mirror_all_meshes.config(state=tk.NORMAL)
-        # Bones / rigging viewer (v1.6): the skeleton, what each bone
+        # Bones / rigging viewer: the skeleton, what each bone
         # moves, and the world position of every influenced vertex.
         try:
             self.current_it3_bones = rigging.skeleton(data)['bones']
@@ -2958,7 +2953,7 @@ class Tool(tk.Tk):
             messagebox.showerror('Replace failed', str(exc))
             self.status('Replace failed.')
 
-    # ------------------------------------------------- inspector / OBJ (v1.2)
+    # ------------------------------------------------- inspector / OBJ
 
     def on_select_mesh(self, event=None):
         """Show the selected mesh's details (read-only)."""
@@ -2988,7 +2983,7 @@ class Tool(tk.Tk):
             for bone, count in sorted(d['bone_verts'].items(),
                                       key=lambda kv: -kv[1]):
                 lines.append('  %s: %d verts' % (bone, count))
-            # v1.6: weight range per bone (all influences, not just
+            # Weight range per bone (all influences, not just
             # the primary one) — from the bone usage computed when
             # the model was loaded.
             mu = {}
@@ -3036,7 +3031,7 @@ class Tool(tk.Tk):
         sec = [r for r in refs if not r[4]]
         if u:
             # The headline counts come from the same refs the dots
-            # draw from (v1.10), so the panel and the picture agree:
+            # draw from, so the panel and the picture agree:
             # primary = orange dots, secondary = pale gold dots.
             # (bone_usage counts all influences, which is
             # prim + sec; the "By mesh" breakdown below still
@@ -3082,7 +3077,7 @@ class Tool(tk.Tk):
         self._pose_sync_sliders()
         self._view_draw()
 
-    # --- pose preview (v1.7) ---
+    # --- pose preview ---
 
     # Handy preset poses (bone -> (rx, ry, rz) in degrees). Built from
     # fixed bone rotations so she can check the walk problem without
@@ -3169,7 +3164,7 @@ class Tool(tk.Tk):
         self._pose_sync_sliders()
         self._pose_apply()
 
-    # --- manual bone assignment (v1.7) ---
+    # --- manual bone assignment ---
 
     def reassign_bones_dialog(self):
         """Reassign a mesh's vertices to different bones, by hand.
@@ -3183,7 +3178,7 @@ class Tool(tk.Tk):
         mesh. The bone list is limited to the bones the mesh's BON3
         knows (its boneNames) — a bone with no inverse slot there
         cannot skin the mesh. Face meshes are refused (they must stay
-        unskinned — the v6 crash rule)."""
+        unskinned)."""
         if not self.current_it3_data or not self.current_it3_path:
             return
         bon3 = obj_io._bon3_map(self.current_it3_data)
@@ -3339,7 +3334,7 @@ class Tool(tk.Tk):
     def reassign_selected_dialog(self):
         """Reassign or remove one bone for just the picked verts.
 
-        v1.9 (the vert picker). Acts ONLY on the vertices selected
+        The vert picker. Acts ONLY on the vertices selected
         in the 3D preview (magenta dots) on one mesh — the mesh
         dropdown defaults to the mesh holding most of the
         selection. Three modes:
@@ -3357,7 +3352,7 @@ class Tool(tk.Tk):
             removed bone defaults to the bone selected in the bone
             list (the one whose orange highlight the verts were
             picked from).
-          * Add as second influence (v1.10): keep each vert's
+          * Add as second influence: keep each vert's
             current primary bone and make the chosen bone its
             SECOND influence at a weight you pick (default 25%,
             primary takes the rest). This is the undo for Remove:
@@ -3709,7 +3704,7 @@ class Tool(tk.Tk):
         ttk.Button(btns, text='Cancel',
                    command=dlg.destroy).pack(side=tk.RIGHT, padx=(0, 6))
 
-    # --- re-rig from template (v1.12) ---
+    # --- re-rig from template ---
 
     def rerig_from_template_dialog(self):
         """Re-rig the loaded model from a template character's
@@ -3862,10 +3857,10 @@ class Tool(tk.Tk):
         if path:
             self._rerig_template_var.set(path)
 
-    # --- mirror mesh (v1.6) ---
+    # --- mirror mesh ---
 
     def mirror_mesh_dialog(self):
-        """Pick a mesh and mirror it left-right in place (v1.6)."""
+        """Pick a mesh and mirror it left-right in place."""
         if not self.current_it3_data or not self.current_it3_path:
             return
         mesh_nodes = [n['name'] for n in self.current_it3_info['nodes']
@@ -3884,8 +3879,8 @@ class Tool(tk.Tk):
                   'Positions are mirrored through the mesh\'s skin '
                   'matrix, the triangle winding is swapped, and '
                   'left/right bones are swapped (Bone-l-* <-> '
-                  'Bone-r-*). This is the same mirror the v12 hair '
-                  'fix used.',
+                  'Bone-r-*). This is the same mirror the hair fix '
+                  'uses.',
                   wraplength=420, justify=tk.LEFT).pack(
                       anchor=tk.W, padx=10, pady=(10, 4))
         ttk.Label(dlg, text='Mesh to mirror:').pack(anchor=tk.W,
@@ -3975,8 +3970,7 @@ class Tool(tk.Tk):
             self.status('Mirror failed.')
 
     def mirror_all_meshes_dialog(self):
-        """Mirror every mesh in the model left-right, in one go
-        (v1.15)."""
+        """Mirror every mesh in the model left-right, in one go."""
         if not self.current_it3_data or not self.current_it3_path:
             return
         mesh_nodes = [n['name'] for n in self.current_it3_info['nodes']
@@ -4134,8 +4128,8 @@ class Tool(tk.Tk):
     def _rebuild_face_grid(self):
         """(Re)build the Faces tab grids from the current folder.
 
-        One sub-tab per character with face files in the folder
-        (v1.16): cf02 = Parin, cf14 = Popon, anything else under its
+        One sub-tab per character with face files in the folder:
+        cf02 = Parin, cf14 = Popon, anything else under its
         own prefix. A single character shows its grid directly, with
         no tab bar — exactly as before. With no folder open, or no
         face files at all, the Parin grid is shown empty."""
@@ -4447,7 +4441,7 @@ class Tool(tk.Tk):
             return []
         out = []
         if kind == 'face':
-            # Targets are the active character's faces (v1.16).
+            # Targets are the active character's faces.
             prefix = self.face_prefix
             if prefix == 'cf02':
                 numbers = list(FACE_NUMBERS)
@@ -4555,12 +4549,12 @@ class Tool(tk.Tk):
         background) using the target's own size and palette extra
         byte; a .itp source is copied as-is.
 
-        For kind='model' with drill_keep (v1.11, the "Drill only in
+        For kind='model' with drill_keep (the "Drill only in
         char02b.it3" tickbox in the one-file-to-many dialog), the
         copy is NOT plain: char02b.it3 ends up WITH the built-in
         drill (merged from its original if the source has none) and
         every other target ends up WITHOUT any drill node, so the
-        game can attach the weapon drill (the v9 rule). The per-file
+        game can attach the weapon drill. The per-file
         drill actions are left in self._last_batch_drill as
         [(basename, action)] for the dialog summary.
         """
@@ -4832,8 +4826,8 @@ class Tool(tk.Tk):
                        command=lambda: _select_all(False)).pack(
                            side=tk.LEFT, padx=(4, 0))
             if kind == 'model':
-                # v1.11: the drill lives only in char02b.it3 (the v9
-                # rule). On by default: char02b.it3 keeps the
+                # The drill lives only in char02b.it3. On by default:
+                # char02b.it3 keeps the
                 # built-in drill (merged from its original if the
                 # source has none) and the other 24 get none, so one
                 # finished .it3 is all you need — no separate drill
@@ -4900,7 +4894,7 @@ class Tool(tk.Tk):
                                         's' if len(pairs) != 1 else '')
             if not pairs:
                 return
-            # v1.11: the drill tickbox (one-file-to-many models only).
+            # The drill tickbox (one-file-to-many models only).
             drill_keep = (kind == 'model'
                           and mode_var.get() == 'onetoall'
                           and st.get('drill_var') is not None
@@ -4962,9 +4956,9 @@ class Tool(tk.Tk):
 
 
 def threshold_splash_alpha(pil_image):
-    """Threshold a splash image's alpha channel to 0/255 (v1.16).
+    """Threshold a splash image's alpha channel to 0/255.
 
-    Lily's art has a wide soft white halo (tens of thousands of
+    The splash art has a wide soft white halo (tens of thousands of
     pixels at alpha 1..127). With a -transparentcolor splash those
     pixels blend to near-magenta and survive the colour key as a
     visible magenta halo. Thresholding makes every pixel either
@@ -4979,7 +4973,7 @@ def threshold_splash_alpha(pil_image):
 
 def _show_splash(parent):
     """Show the Orpheus3DS splash image for ~3 s before the main
-    window opens (v1.15; transparent in v1.16). Click (or Esc)
+    window opens. Click (or Esc)
     dismisses it early. The art floats on its own: the window is
     borderless and a magic background colour is made transparent
     with -transparentcolor, so the PNG's transparent pixels become

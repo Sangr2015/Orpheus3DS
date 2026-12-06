@@ -1,12 +1,11 @@
 """rigging.py - skeleton / bone-influence analysis and mesh mirroring
-for the Gurumin 3D Tool (v1.6).
+for Orpheus3DS.
 
-What this is for: Lily asked for "the way you fix it" to be in the
-tool — the v12 hair fix was all about BONE ASSIGNMENTS (which bone
-each vertex follows, and the left/right hair bones being swapped).
-This module is the read/inspect side of that: it shows the skeleton,
-which vertices each bone moves, and how strongly — and it mirrors a
-mesh left-right the same way v12 did.
+What this is for: the hair mirror fix was all about BONE
+ASSIGNMENTS (which bone each vertex follows, and the left/right
+hair bones being swapped). This module is the read/inspect side
+of that: it shows the skeleton, which vertices each bone moves,
+and how strongly — and it mirrors a mesh left-right the same way.
 
 Bone-byte convention (measured, not assumed): a vertex's bone bytes
 are 1-based indices into its pack's 8-entry PALETTE, and each palette
@@ -20,8 +19,8 @@ Bone-l-hair across both sides (mean -25.98, range -61.92..21.84).
 Note it3_meshes() in gurumin_fmt.py used to read the slot as a
 direct link index — that was wrong for bone NAMES, but harmless for
 world positions because every bone in one skin shares the same
-matrix in the bind pose. v1.7 fixed it to use the palette reading
-(the pose preview needs the right bone), so both agree now. This
+matrix in the bind pose. It now uses the palette reading
+(the pose preview needs the right bone), so both agree. This
 module uses the palette reading everywhere.
 
 All functions here are read-only except mirror_mesh, which returns
@@ -154,7 +153,7 @@ def skeleton(data, pose=None):
     is the node's world-matrix translation. Bones that exist only as
     names (no node in the file) are left out.
 
-    `pose` (v1.7 pose preview) is {bone name: (rx, ry, rz)} in
+    `pose` (pose preview) is {bone name: (rx, ry, rz)} in
     degrees; the joint positions are computed with the pose applied,
     so the skeleton overlay follows the posed mesh.
     """
@@ -257,8 +256,8 @@ def bone_world_verts(data):
     """World positions of the vertices each bone influences, keyed by
     bone name. Each vertex is listed under its PRIMARY bone (the
     largest weight) only — that is the bone that moves it most.
-    (The viewer highlight used to read this; since v1.10 it uses
-    `bone_vert_refs`, which also lists the secondary influences.)"""
+    (The viewer highlight uses `bone_vert_refs`, which also lists
+    the secondary influences.)"""
     vpa_idx, _tag = obj_io._vpa_chunk_index(data)
     out = defaultdict(list)
     for node_name in sorted(vpa_idx):
@@ -340,8 +339,7 @@ def mesh_bbox(data, node_name):
 
 
 def mirror_mesh(data, node_name):
-    """Mirror one mesh left-right IN PLACE, the way the v12 hair fix
-    did it (see roundtrip/FURSONA_V12_NOTES.md):
+    """Mirror one mesh left-right IN PLACE:
 
       1. Vertex positions: world X negated, as a world-space
          round-trip through the mesh's skin matrix S (or the node
@@ -501,9 +499,9 @@ def mirror_mesh(data, node_name):
             idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
         rep['tris'] += len(idx) // 3
         h = bytearray(fmt.recompute_header_bounds(hdr, new_lpos))
-        # v1.15: keep the header's duplicate vertex count at 0x1C in
-        # agreement with the u32 vc (v1.13/v1.14 lesson) — a mirror
-        # must not carry a pre-existing mismatch forward.
+        # Keep the header's duplicate vertex count at 0x1C in
+        # agreement with the u32 vc — a mirror must not carry a
+        # pre-existing mismatch forward.
         struct.pack_into('<I', h, 0x1C, p['vc'])
         for i, v in enumerate(new_pal_vals + [0] * (8 - len(new_pal_vals))):
             struct.pack_into('<i', h, 0x50 + 4 * i, v)
@@ -540,7 +538,7 @@ def mirror_mesh(data, node_name):
 
 
 def mirror_all_meshes(data):
-    """Mirror EVERY mesh in the file left-right, in place (v1.15).
+    """Mirror EVERY mesh in the file left-right, in place.
 
     Applies mirror_mesh to each geometry node in turn, in chunk
     order, skipping the drill-chain nodes (SCOP, char02-d,
@@ -549,7 +547,7 @@ def mirror_all_meshes(data):
     any VPA4 node (112-byte vertices, which the mirror does not
     handle). UVs, colours and weights are untouched everywhere;
     the header vertex count at 0x1C is kept consistent with the
-    u32 vc (v1.14 lesson).
+    u32 vc.
 
     Returns (new_data, report): report has 'mirrored' {node:
     mirror_mesh report}, 'skipped' [(node, reason)], and 'verts' /
@@ -644,8 +642,8 @@ def _vert_pal_values(v, p, stride, changed, link_val, want_new):
 
 def _greedy_palette_groups(tris, p, stride, changed, link_val):
     """Partition `tris` into groups whose palette fits in 8
-    entries (v1.12 — a full re-rig changes most of a pack's verts,
-    so the v1.10 two-way split's A side can itself need 15
+    entries (a full re-rig changes most of a pack's verts,
+    so the two-way split's A side can itself need 15
     entries). Greedy first-fit in triangle order: a triangle joins
     the first group whose palette (new bones for its changed
     verts, old values for its unchanged verts) still fits in 8
@@ -675,12 +673,12 @@ def _greedy_palette_groups(tris, p, stride, changed, link_val):
 def _split_vpa_pack(p, hdr, stride, changed, link_val, pack_no,
                     node_name):
     """Split one VPA pack into two (or more) when its new palette
-    would exceed 8 entries (v1.10 — Lily's pack-4 case: a full pack
-    plus one new bone. "Reassign fewer vertices" cannot fix that —
-    even one changed vert needs the new bone's slot. v1.12: a full
-    re-rig changes most of a pack's verts, so the changed side can
-    itself need 15 entries — it is then split further, greedily
-    grouping triangles by palette, until every piece fits).
+    would exceed 8 entries (a full pack plus one new bone:
+    "Reassign fewer vertices" cannot fix that — even one changed
+    vert needs the new bone's slot. A full re-rig changes most of
+    a pack's verts, so the changed side can itself need 15
+    entries — it is then split further, greedily grouping
+    triangles by palette, until every piece fits).
 
     Triangles touching >=1 changed vert go to pack A, all other
     triangles to pack B. Each new pack gets the distinct verts its
@@ -696,7 +694,7 @@ def _split_vpa_pack(p, hdr, stride, changed, link_val, pack_no,
     palette rewritten, the bounds recomputed from their verts'
     LOCAL positions (3 floats at offset 0 of each 40-byte record),
     and the header vertex count at offset 0x1C set to the
-    sub-pack's own count (v1.13 — the header carries a duplicate
+    sub-pack's own count (the header carries a duplicate
     of the count, and in every good file the two agree; a split
     sub-pack must carry its own count, not the source pack's).
     Both inherit the
@@ -705,8 +703,8 @@ def _split_vpa_pack(p, hdr, stride, changed, link_val, pack_no,
     in B).
 
     Returns a list of (pack_dict, header_bytes) — two entries when
-    the two-way split fits (the v1.10 case, byte-identical to
-    before), more when the changed side needed further splitting,
+    the two-way split fits, more when the changed side needed
+    further splitting,
     or one if B would be empty. Raises ValueError only if a single
     triangle would need more than 8 palette entries (impossible
     for real meshes: at most 2 bones per vertex, 3 vertices per
@@ -777,16 +775,10 @@ def _split_vpa_pack(p, hdr, stride, changed, link_val, pack_no,
             verts += raw
         new_idx = tuple(remap[v] for tri in tris for v in tri)
         h = bytearray(hdr)
-        # v1.13: the header carries a duplicate vertex count at
+        # The header carries a duplicate vertex count at
         # 0x1C, and in every good file it agrees with the u32 vc
         # before the header — so a split sub-pack must carry its
-        # own count, not the source pack's. (Lily's v1.12 re-rig
-        # had 10 of 17 body packs still claiming the source vc;
-        # that file also crashed in the village, but patching the
-        # 10 fields did NOT change the crash, so the mismatch is
-        # a real inconsistency, not the crash cause. The tool
-        # reads the u32 vc before the header, which is why its
-        # preview looked fine.)
+        # own count, not the source pack's.
         struct.pack_into('<I', h, 0x1C, len(vert_list))
         for i, v in enumerate(pal_padded):
             struct.pack_into('<i', h, 0x50 + 4 * i, v)
@@ -798,7 +790,7 @@ def _split_vpa_pack(p, hdr, stride, changed, link_val, pack_no,
                 'indices': new_idx}
         return pack, h
 
-    # The two-way split first (v1.10 behaviour, byte-identical for
+    # The two-way split first (byte-identical for
     # the small-changed-set case): A holds the changed side, B the
     # rest. Only when A's palette still overflows is A split
     # further, greedily grouping its triangles by palette.
@@ -841,7 +833,7 @@ def _split_vpa_pack(p, hdr, stride, changed, link_val, pack_no,
 
 def _rewrite_vpa_bones(data, node_name, links, decide):
     """Rewrite one mesh's VPA chunk, changing only the vertices
-    `decide` picks (v1.9: the shared pack loop for reassign_bones
+    `decide` picks (the shared pack loop for reassign_bones
     and remove_bone).
 
     `decide(global_idx, bones)` is called once per vertex (in pack
@@ -853,12 +845,12 @@ def _rewrite_vpa_bones(data, node_name, links, decide):
     single influence is 127; two influences sum to 126).
 
     Returns (new_data, n_changed). Packs with no changed vertices
-    pass through byte-identical (v1.8: a full 8-entry palette must
+    pass through byte-identical (a full 8-entry palette must
     not be rebuilt for a pack that never needed the new bone). A
     pack whose new palette would need more than 8 entries is SPLIT
-    instead of refused (v1.10: `_split_vpa_pack` — triangles
+    instead of refused (`_split_vpa_pack` — triangles
     touching a changed vert go to pack A, the rest to pack B;
-    v1.12: when a full re-rig changes most of a pack, pack A
+    when a full re-rig changes most of a pack, pack A
     itself is split further, greedily grouping triangles by
     palette, until every piece fits). ValueError is raised only
     if a single triangle would need more than 8 entries
@@ -902,15 +894,13 @@ def _rewrite_vpa_bones(data, node_name, links, decide):
             # Nothing in this pack changes: leave its palette and
             # vertices byte-identical instead of rebuilding the
             # palette. A full 8-entry palette plus a new bone would
-            # overflow (v1.7 bug: Lily hit this on pack 0 of Axel's
-            # body mesh, which has no R Toe0 verts at all but still
-            # got its palette rebuilt with a 9th entry). But the
-            # header's duplicate vertex count at 0x1C is still
-            # corrected when it disagrees with the u32 vc (v1.14:
-            # a base file produced by a buggy build can already
-            # carry a wrong header vc, and the tool must not pass
-            # that inconsistency through untouched — the game reads
-            # the header count).
+            # overflow (a pack with no verts on the new bone can
+            # still get its palette rebuilt with a 9th entry). But
+            # the header's duplicate vertex count at 0x1C is still
+            # corrected when it disagrees with the u32 vc (a base
+            # file can already carry a wrong header vc, and the
+            # tool must not pass that inconsistency through
+            # untouched — the game reads the header count).
             if struct.unpack_from('<i', hdr, 0x1C)[0] != p['vc']:
                 h = bytearray(hdr)
                 struct.pack_into('<I', h, 0x1C, p['vc'])
@@ -935,8 +925,8 @@ def _rewrite_vpa_bones(data, node_name, links, decide):
             # The whole pack cannot hold the new bones plus the old
             # ones its untouched verts still need — and "fewer
             # vertices" cannot fix it, because even one changed vert
-            # needs the new bone's slot (v1.10: Lily's pack-4 case,
-            # reassigning 5 R Foot verts to Pelvis). Split the pack
+            # needs the new bone's slot (reassigning 5 R Foot verts
+            # to Pelvis in a full pack). Split the pack
             # instead: triangles touching a changed vert go to pack
             # A, the rest to pack B.
             for sp, sh in _split_vpa_pack(
@@ -948,12 +938,12 @@ def _rewrite_vpa_bones(data, node_name, links, decide):
             continue
         new_pal += [0] * (8 - len(new_pal))
         h = bytearray(hdr)
-        # v1.14: the header's duplicate vertex count at 0x1C must
+        # The header's duplicate vertex count at 0x1C must
         # agree with the pack's real count. A split sub-pack gets
-        # this from _split_vpa_pack (v1.13), but a pack rewritten
-        # in place keeps its source header — and a base file from
-        # a buggy build can already carry a wrong header vc there
-        # (Axel's base had two), so set it here too.
+        # this from _split_vpa_pack, but a pack rewritten
+        # in place keeps its source header — and a base file
+        # can already carry a wrong header vc there, so set
+        # it here too.
         struct.pack_into('<I', h, 0x1C, p['vc'])
         for i, v in enumerate(new_pal):
             struct.pack_into('<i', h, 0x50 + 4 * i, v)
@@ -997,7 +987,7 @@ def _rewrite_vpa_bones(data, node_name, links, decide):
 def reassign_bones(data, node_name, primary, secondary=None,
                    secondary_weight=0.0, only_bone=None,
                    only_indices=None):
-    """Reassign vertices of `node_name` to new bones (v1.7, manual
+    """Reassign vertices of `node_name` to new bones (manual
     bone assignment).
 
     Returns (new_data, report). `primary` is the new primary bone,
@@ -1013,17 +1003,17 @@ def reassign_bones(data, node_name, primary, secondary=None,
     both are given, `only_indices` wins. The rest keep their bones.
 
     The node's BON3 links gain the new bones if they are missing (the
-    v8/add_bon3_link way, with the correct inverse matrix). The pack
+    add_bon3_link way, with the correct inverse matrix). The pack
     palettes are rewritten and every reassigned vertex's bone bytes
     and weights are set. Weights follow the stored convention: a
     single influence is 127; two influences sum to 126.
 
-    Face meshes are refused (they must stay unskinned — the v6 crash
-    rule: adding a BON3 chunk to a face node crashes the game).
+    Face meshes are refused (they must stay unskinned — adding a BON3
+    chunk to a face node crashes the game).
     VPA4 nodes are refused (112-byte vertices, no bone fields).
     Raises ValueError on a bad node, a bone with no boneNames slot,
     or a single triangle that would need more than 8 palette
-    entries (v1.12; impossible for real meshes).
+    entries (impossible for real meshes).
     """
     vpa_idx, vpa_tag = obj_io._vpa_chunk_index(data)
     if node_name not in vpa_idx:
@@ -1098,8 +1088,7 @@ def reassign_bones(data, node_name, primary, secondary=None,
 
 
 def remove_bone(data, node_name, bone, only_indices=None):
-    """Remove `bone`'s influence from vertices of `node_name` (v1.9,
-    the vert picker's second mode).
+    """Remove `bone`'s influence from vertices of `node_name` (the vert picker's second mode).
 
     Every affected vertex promotes its OTHER influence to a single
     100% influence (weight 127). A vertex that was ONLY on `bone`
@@ -1110,8 +1099,8 @@ def remove_bone(data, node_name, bone, only_indices=None):
     when `only_indices` is given (mesh-local vertex indices in pack
     order, the same order `vertex_bones` iterates), only those.
 
-    Returns (new_data, report). Face meshes are refused (the v6
-    crash rule) and VPA4 nodes are refused, like `reassign_bones`.
+    Returns (new_data, report). Face meshes are refused
+    and VPA4 nodes are refused, like `reassign_bones`.
     Raises ValueError on a bad node or a bone with no BON3 link (in
     practice Remove can never overflow: the promoted bone was
     already an influence, so its palette value was already in the
@@ -1166,8 +1155,8 @@ def remove_bone(data, node_name, bone, only_indices=None):
 
 
 def bone_vert_refs(data):
-    """Per-bone vertex references, for the vert picker (v1.9) and
-    the bone highlight (v1.10).
+    """Per-bone vertex references, for the vert picker and
+    the bone highlight.
 
     Returns {bone name: [(node name, mesh-local vertex index,
     world_pos, weight fraction, is_primary), ...]} — one entry
@@ -1178,10 +1167,10 @@ def bone_vert_refs(data):
     `vertex_bones` iterates, so it can be passed straight to
     `reassign_bones` / `remove_bone` / `add_bone` as `only_indices`.
 
-    (v1.9 returned primary-only 3-tuples; v1.10 adds the weight
-    and the secondary entries so the highlight can show the
-    vertices a bone only partly moves — the ones the old
-    primary-only highlight hid, e.g. the 15 left-foot verts that
+    (The weight and the secondary entries are included so the
+    highlight can show the vertices a bone only partly moves —
+    the ones a primary-only highlight would hide, e.g. the 15
+    left-foot verts that
     carry Bip01 R Foot / R Toe0 as a second influence and move
     when the right foot is posed.)
     """
@@ -1197,7 +1186,7 @@ def bone_vert_refs(data):
 
 def add_bone(data, node_name, bone, weight=0.25, only_indices=None):
     """Add `bone` as the SECOND influence of vertices of
-    `node_name` (v1.10, the vert picker's third mode — putting a
+    `node_name` (the vert picker's third mode — putting a
     removed influence back).
 
     The vertex's current PRIMARY bone is kept; `bone` becomes the
@@ -1217,12 +1206,12 @@ def add_bone(data, node_name, bone, weight=0.25, only_indices=None):
     `vertex_bones` iterates), only those.
 
     Returns (new_data, report). The bone is added to the node's
-    BON3 links if missing (the v8/add_bon3_link way, like
-    `reassign_bones`). Face meshes are refused (the v6 crash
-    rule) and VPA4 nodes are refused. Raises ValueError on a bad
+    BON3 links if missing (the add_bon3_link way, like
+    `reassign_bones`). Face meshes are refused and VPA4 nodes
+    are refused. Raises ValueError on a bad
     node, a bone with no boneNames slot, a weight at or below 0,
     or a single triangle that would need more than 8 palette
-    entries (v1.12; impossible for real meshes).
+    entries (impossible for real meshes).
     """
     if weight <= 0.0:
         raise ValueError('weight must be above 0 (got %r)' % weight)
@@ -1282,7 +1271,7 @@ def add_bone(data, node_name, bone, weight=0.25, only_indices=None):
 
 
 # ------------------------------------------------------------------ re-rig
-# from a template (v1.12)
+# from a template
 
 def _stored_bone_tuple(bones):
     """Convert a [(bone name, weight fraction), ...] list (primary
@@ -1344,7 +1333,7 @@ def _nearest_within(positions, targets, threshold):
 
 def rerig_from_template(target_data, template_data, threshold=15.0):
     """Re-rig the target file's skinned meshes from a template .it3
-    (v1.12).
+   .
 
     For each skinned mesh in the target that has a same-named mesh
     in the template, every target vertex copies the bone assignment
@@ -1356,24 +1345,26 @@ def rerig_from_template(target_data, template_data, threshold=15.0):
     differently-shaped accessory), so they are never guessed at.
 
     Why this exists: the OBJ importer's rigging guesses from sparse
-    joint positions (nearest-2-bone, then v1.7's region rules), and
-    both get some part wrong — the v1.7 region rules fixed the
-    head/chest/legs but put 52 foot-zone verts on hand bones and 20
-    hand-zone verts on Spine/Pelvis in Axel's clean set, so the feet
-    followed the left hand in-game. Copying from the template's
+    joint positions (nearest-2-bone, then the region rules), and
+    both get some part wrong — the region rules fixed the
+    head/chest/legs but can put 52 foot-zone verts on hand bones
+    and 20 hand-zone verts on Spine/Pelvis in a new character,
+    so the feet followed the left hand in-game. Copying from the
+    template's
     DENSE vertex positions fixes that class of error: a foot vertex
     copies a foot vertex's bones, because the nearest template
     vertex to a foot is a foot.
 
     Returns (new_data, report). Only bone bytes/weights change (and
-    BON3 links when a copied bone must be added, the v8 way); the
+    BON3 links when a copied bone must be added, the usual way); the
     geometry, textures, drill nodes, chunk order and all other
     chunks are untouched, so the bind-pose positions are identical
     afterwards. A copied bone that cannot be added to the target's
     BON3 links (no boneNames slot) falls back to the current
     assignment for the verts that need it, and is reported.
     Face meshes, spheres, drill nodes and unskinned meshes are left
-    alone (face meshes must stay unskinned — the v6 crash rule).
+    alone (face meshes must stay unskinned — adding BON3 skinning
+    to a face node crashes the game at load).
     VPA4 meshes are skipped (112-byte vertices, no bone fields).
     Raises ValueError on a threshold at or below 0.
     """
@@ -1427,7 +1418,7 @@ def rerig_from_template(target_data, template_data, threshold=15.0):
                 if b and b not in needed:
                     needed.append(b)
         # Make sure every copied bone exists in the target's BON3
-        # links (the v8/add_bon3_link way). A bone that cannot be
+        # links (the add_bon3_link way). A bone that cannot be
         # added falls back to the current assignment for the verts
         # that need it.
         missing = []
