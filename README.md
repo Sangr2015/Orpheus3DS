@@ -1,7 +1,7 @@
 # Orpheus3DS
 <img width="600" height="400" alt="ORPHEUS3DS" src="https://github.com/user-attachments/assets/1f22a582-9b49-4937-9922-240ccadc6241" />
 
-A toolkit made to export, import and modify the models, textures and music for Gurumin3D.
+A tool made to export, import and modify the models, textures and music for Gurumin3D.
 
 The first modding tool for Gurumin 3D. View, extract, replace and
 modify the game's texture files (.itp) and model files (.it3),
