@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Build / packaging
+build_exe/
+build/
+dist/
+*.spec
+*.zip
+*.exe
+
+# Game files — never commit these (the tool reads YOUR copy of the game,
+# it does not ship with any game data)
+*.it3
+*.itp
+*.aac
+*.cia
+*.3ds
+*.cci
+
+# Logs
+*.log
+
+# macOS
+.DS_Store
