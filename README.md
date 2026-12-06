@@ -51,7 +51,7 @@ tracks at once (see "Batch replace" below).
 - Help tab — starts with a step-by-step guide, "How to add a
 custom model to the game", for people who have never modded
 before. Below it, "Troubleshooting": real bugs found while
-building the fursona model swap, each with what it looks like,
+building a model swap, each with what it looks like,
 why it happens, and how to fix it. If something goes wrong with
 a mod, look here first.
 - Batch replace — replace many files at once instead of one by
