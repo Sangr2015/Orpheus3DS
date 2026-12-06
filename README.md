@@ -145,7 +145,7 @@ tool (Blender → OBJ → Replace model → Batch replace into all
 when something looks wrong. Below the guide, troubleshooting:
 click a problem on the left to see what it looks like, why it
 happens, and how to fix it. The entries are the real bugs from
-the fursona model swap (drill does no damage, hair hangs like a
+the first tests (drill does no damage, hair hangs like a
 veil, head doesn't turn, face flickers, game crashes on load,
 and more).
 7. BGM tab — click Open BGM folder... and pick the bgm
@@ -160,7 +160,7 @@ Replace track..., pick any audio file, and confirm: the
 tool converts it to the game's format (AAC-LC, 44100 Hz,
 stereo) at the bitrate in the Convert to box (128k by
 default — the game's own tracks run ~130 kb/s, so that matches
-them; 192k is untested on the 3DS, try it on hardware first),
+them),
 then saves it over the track with a .bak backup of the
 original. An .aac file that is already in the game's format
 is copied as-is, even without ffmpeg.
@@ -180,7 +180,7 @@ confirm, and any file whose name matches no slot is listed as
 skipped — it never stops the rest of the batch.
 - One file to many targets — pick one file and tick the targets
 it goes into (or Select all). For example, one finished
-fursona .it3 into all 25 Parin variant files, or one face
+model .it3 into all 25 Parin variant files, or one face
 .itp into all 50 face slots. This is a straight copy of the
 file into each target.
 In both modes, every original is saved as a .bak backup first
@@ -199,7 +199,7 @@ Only files that are already in the open folder are offered as
 targets.
 # Replacing a model — what happens
 Replace model from OBJ lets you put a whole new model into a
-.it3 file (for example, your fursona into Parin's file). It works
+.it3 file (for example, your model into Parin's file). It works
 like this:
 1. Make your model in Blender and export it as an OBJ
 (File → Export → Wavefront (.obj)). The usual Blender export
@@ -212,8 +212,7 @@ units, feet at the bottom) only if its height is wrong — a model
 already at 137 units is left exactly where it is, never
 re-centred — and rigs it to the skeleton: where your vertices
 match the original model's positions, the original bone rigging
-is kept exactly (so if you only moved the hair, the arms, legs
-and tail keep Parin's own bones); only new or moved vertices are
+is kept exactly (so if you only moved the hair, the arms and legs, keep Parin's own bones); only new or moved vertices are
 rigged fresh to their nearest bones (at most 2 per vertex), and
 head vertices always go on Bip01 Head so the head turns right.
 Which part goes where is decided by the material names in
@@ -248,8 +247,7 @@ the file parses and the triangle counts match, but only the
 hardware shows whether it looks and moves right.
 # Mirror a mesh — flip one part left-right
 Mirror mesh... in the Model tab mirrors ONE mesh (for example
-the hair) left-right in place, the same way the v12 hair fix was
-done: the positions are mirrored through the mesh's skin matrix
+the hair) left-right in place. The positions are mirrored through the mesh's skin matrix
 (so the hair doesn't end up upside down), the triangle winding is
 swapped, and the left/right bones are swapped (Bone-l-* ↔ Bone-r-*).
 Only that mesh changes — everything else in the model stays
@@ -278,7 +276,7 @@ folder
 
 SD:/luma/titles/000400000018bd00/romfs/gurumin_data/3ddata/
 
-(over FTP from your phone, or by SD card). No CIA rebuild needed —
+(over FTP or by SD card).
 LayeredFS picks the files up from that folder.
 BGM files go in a different folder: the music lives in
 gurumin_data/bgm, so changed tracks go to
@@ -313,8 +311,7 @@ filenames).
 - bgm.py — the BGM support: ADTS AAC reading, ffmpeg conversion
 and the Windows MCI player.
 - ffmpeg.exe — ffmpeg for Windows (bundled so the .exe can
-- convert and play BGM without anything else installed; the .py
-- version can use it too if it is next to the script).
+- convert and play BGM without anything else installed; the .py version can use it too if it is next to the script).
 - test_gui.py — the self-test.
 - test_pose.py, test_reassign.py, test_batch_faces.py,
 test_vert_picker.py, test_batch_drill.py — the feature
